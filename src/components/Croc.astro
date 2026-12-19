@@ -1,0 +1,191 @@
+---
+// A small pixel crocodile that patrols the bottom of its parent,
+// chases the mouse pointer and snaps when you click it (or when it catches the pointer).
+// The parent needs `position: relative`.
+---
+<div class="croc-track" data-croc-track>
+  <button class="croc" type="button" aria-label="Pixel crocodile. Click to make it snap." data-croc>
+    <canvas width="112" height="36" data-croc-canvas></canvas>
+  </button>
+  <span class="bubble" aria-hidden="true" data-croc-bubble>chomp!</span>
+</div>
+
+<style>
+  .croc-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 64px;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .croc {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+    will-change: transform;
+  }
+  .croc:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+  canvas {
+    display: block;
+    width: 112px;
+    height: 36px;
+    image-rendering: pixelated;
+  }
+  .bubble {
+    position: absolute;
+    top: 14px;
+    left: 0;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--accent);
+    opacity: 0;
+    transform: translate(-50%, 0);
+    transition: opacity 0.15s, transform 0.4s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .bubble.show { opacity: 1; transform: translate(-50%, -14px); }
+</style>
+
+<script>
+  // 28 x 9 pixel sprite, facing right. Letters map to colours below, "." is transparent.
+  const BODY = [
+    '..............D.D.D.D.......',
+    '...........GGGGGGGGGGGG.GWK.',
+    'GGG......GGGGGGGGGGGGGGGGGG.',
+    '.GGGGGGGGGGGGGGGGGGGGGGGGGGG',
+    '...GGGGGGGGGGGGGGGGGGGTGTGTG',
+    '......LLLLLLLLLLLLLLLGGGGGGG',
+  ];
+  const CHOMP = [
+    '..............D.D.D.D...GWK.',
+    '...........GGGGGGGGGGGGGGGGG',
+    'GGG......GGGGGGGGGGGGGGT.T.T',
+    '.GGGGGGGGGGGGGGGGGGGGG......',
+    '...GGGGGGGGGGGGGGGGGGG.T.T.T',
+    '......LLLLLLLLLLLLLLLGGGGGGG',
+  ];
+  const LEGS_A = ['........GG.....GG...........', '.......GG.....GG............'];
+  const LEGS_B = ['........GG.....GG...........', '.........GG.....GG..........'];
+
+  const COLORS: Record<string, string> = {
+    G: '#3f9a5a',
+    D: '#256b3b',
+    L: '#a6dc8f',
+    W: '#ffffff',
+    K: '#111111',
+    T: '#ffffff',
+  };
+
+  const PX = 4; // canvas pixel size
+  const ROWS_OFFSET = 1; // leave one empty row on top for the chomp head
+
+  function draw(ctx: CanvasRenderingContext2D, rows: string[]) {
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    rows.forEach((row, y) => {
+      [...row].forEach((c, x) => {
+        const color = COLORS[c];
+        if (!color) return;
+        ctx.fillStyle = color;
+        ctx.fillRect(x * PX, (y + ROWS_OFFSET) * PX, PX, PX);
+      });
+    });
+  }
+
+  function init(track: HTMLElement) {
+    const croc = track.querySelector<HTMLButtonElement>('[data-croc]')!;
+    const canvas = track.querySelector<HTMLCanvasElement>('[data-croc-canvas]')!;
+    const bubble = track.querySelector<HTMLElement>('[data-croc-bubble]')!;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const area = track.parentElement!;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const width = 112;
+
+    let x = 24;
+    let dir = 1;
+    let legFrame = 0;
+    let legTimer = 0;
+    let chompUntil = 0;
+    let cooldownUntil = 0;
+    let pointerX: number | null = null;
+    let last = performance.now();
+
+    const frame = (moving: boolean, now: number) => {
+      const chomping = now < chompUntil;
+      const legs = moving && legFrame ? LEGS_B : LEGS_A;
+      draw(ctx, [...(chomping ? CHOMP : BODY), ...legs]);
+      croc.style.transform = `translateX(${x}px) scaleX(${dir})`;
+      bubble.style.left = `${x + width / 2}px`;
+    };
+
+    const chomp = (now: number) => {
+      chompUntil = now + 450;
+      cooldownUntil = now + 1400;
+      bubble.classList.remove('show');
+      void bubble.offsetWidth; // restart the transition
+      bubble.classList.add('show');
+      setTimeout(() => bubble.classList.remove('show'), 700);
+    };
+
+    croc.addEventListener('click', () => {
+      chomp(performance.now());
+      if (reduced) frame(false, performance.now());
+    });
+
+    area.addEventListener('pointermove', (e) => {
+      const rect = area.getBoundingClientRect();
+      pointerX = e.clientX - rect.left - width / 2;
+    });
+    area.addEventListener('pointerleave', () => (pointerX = null));
+
+    if (reduced) {
+      frame(false, performance.now());
+      setInterval(() => frame(false, performance.now()), 200);
+      return;
+    }
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      const maxX = Math.max(0, area.clientWidth - width);
+      let moving = now >= chompUntil;
+
+      if (moving) {
+        if (pointerX !== null) {
+          // chase the pointer
+          const target = Math.min(Math.max(pointerX, 0), maxX);
+          const dx = target - x;
+          if (Math.abs(dx) < 6) {
+            moving = false;
+            if (now > cooldownUntil) chomp(now);
+          } else {
+            dir = dx > 0 ? 1 : -1;
+            x += dir * Math.min(110 * dt, Math.abs(dx));
+          }
+        } else {
+          // patrol
+          x += dir * 38 * dt;
+          if (x > maxX) { x = maxX; dir = -1; }
+          if (x < 0) { x = 0; dir = 1; }
+        }
+      }
+
+      legTimer += dt;
+      if (legTimer > 0.18) { legTimer = 0; legFrame ^= 1; }
+      frame(moving, now);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-croc-track]').forEach(init);
+</script>

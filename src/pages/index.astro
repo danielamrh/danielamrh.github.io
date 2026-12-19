@@ -4,6 +4,7 @@ import Base from '../layouts/Base.astro';
 import ProjectCard from '../components/ProjectCard.astro';
 import Timeline from '../components/Timeline.astro';
 import MoreRepos from '../components/MoreRepos.astro';
+import Croc from '../components/Croc.astro';
 import { profile, experience, education, extracurricular, skills } from '../data/profile';
 
 const projects = (await getCollection('projects', (p) => !p.data.draft)).sort(
@@ -20,6 +21,7 @@ const projects = (await getCollection('projects', (p) => !p.data.draft)).sort(
       <a class="btn" href={profile.cvPdf} download>Download CV (PDF)</a>
       <a class="btn" href={profile.github}>GitHub ↗</a>
     </div>
+    <Croc />
   </div>
 
   <section id="projects">
@@ -73,7 +75,7 @@ const projects = (await getCollection('projects', (p) => !p.data.draft)).sort(
   </section>
 </Base>
 <style>
-  .hero { padding: 6rem 1.5rem 5rem; }
+  .hero { position: relative; padding: 6rem 1.5rem 7rem; }
   .lead { font-size: 1.25rem; color: var(--muted); max-width: 46ch; }
   .actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.8rem; }
   .grid { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); margin-top: 1.5rem; }
