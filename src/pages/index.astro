@@ -1,0 +1,85 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import Timeline from '../components/Timeline.astro';
+import MoreRepos from '../components/MoreRepos.astro';
+import { profile, experience, education, extracurricular, skills } from '../data/profile';
+
+const projects = (await getCollection('projects', (p) => !p.data.draft)).sort(
+  (a, b) => a.data.order - b.data.order,
+);
+---
+<Base>
+  <div class="container hero">
+    <p class="eyebrow">{profile.role} · {profile.location}</p>
+    <h1>Hi, I'm {profile.name.split(' ')[0]}.</h1>
+    <p class="lead">{profile.tagline}</p>
+    <div class="actions">
+      <a class="btn primary" href="#projects">See projects</a>
+      <a class="btn" href={profile.cvPdf} download>Download CV (PDF)</a>
+      <a class="btn" href={profile.github}>GitHub ↗</a>
+    </div>
+  </div>
+
+  <section id="projects">
+    <div class="container">
+      <p class="eyebrow">Selected work</p>
+      <h2>Projects</h2>
+      <div class="grid">
+        {projects.map((p) => <ProjectCard project={p} />)}
+      </div>
+      <MoreRepos />
+    </div>
+  </section>
+
+  <section id="cv">
+    <div class="container">
+      <p class="eyebrow">Curriculum vitae</p>
+      <div class="cv-head">
+        <h2>CV</h2>
+        <a class="btn" href={profile.cvPdf} download>PDF ↓</a>
+      </div>
+      <div class="cv-grid">
+        <div>
+          <Timeline heading="Experience" entries={experience} />
+          <Timeline heading="Education" entries={education} />
+          <Timeline heading="Extracurricular" entries={extracurricular} />
+        </div>
+        <aside>
+          <h3>Skills</h3>
+          {skills.map((s) => (
+            <div class="skill">
+              <p class="muted label">{s.group}</p>
+              <ul class="tags">{s.items.map((i) => <li>{i}</li>)}</ul>
+            </div>
+          ))}
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section id="contact">
+    <div class="container">
+      <p class="eyebrow">Contact</p>
+      <h2>Let's talk</h2>
+      <p class="muted">Open to roles in robot learning, perception and manipulation.</p>
+      <div class="actions">
+        {profile.email && <a class="btn primary" href={`mailto:${profile.email}`}>Email</a>}
+        {profile.linkedin && <a class="btn" href={profile.linkedin}>LinkedIn ↗</a>}
+        <a class="btn" href={profile.github}>GitHub ↗</a>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .hero { padding: 6rem 1.5rem 5rem; }
+  .lead { font-size: 1.25rem; color: var(--muted); max-width: 46ch; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.8rem; }
+  .grid { display: grid; gap: 1.2rem; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); margin-top: 1.5rem; }
+  .cv-head { display: flex; align-items: baseline; justify-content: space-between; }
+  .cv-grid { display: grid; gap: 3rem; grid-template-columns: 1.6fr 1fr; margin-top: 1.5rem; }
+  .skill { margin-bottom: 1.1rem; }
+  .label { font-size: 0.85rem; margin-bottom: 0.4rem; }
+  @media (max-width: 760px) { .cv-grid { grid-template-columns: 1fr; } .hero { padding-top: 4rem; } }
+</style>

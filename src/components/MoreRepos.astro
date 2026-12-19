@@ -1,0 +1,51 @@
+---
+// Fetches public repos at build time. If GitHub is unreachable, the section is skipped.
+import { getCollection } from 'astro:content';
+
+const USER = 'danielamrh';
+// Repos you never want listed (e.g. course assignments). TODO: adjust.
+const EXCLUDE = new Set<string>(['danielamrh.github.io', 'roboa_exercise', 'roboa_exercise_2']);
+
+const featured = new Set(
+  (await getCollection('projects'))
+    .map((p) => p.data.repo?.split('/').pop()?.toLowerCase())
+    .filter(Boolean),
+);
+
+type Repo = { name: string; html_url: string; description: string | null; language: string | null; fork: boolean; archived: boolean; pushed_at: string };
+let repos: Repo[] = [];
+try {
+  const res = await fetch(`https://api.github.com/users/${USER}/repos?per_page=100&sort=pushed`, {
+    headers: { Accept: 'application/vnd.github+json' },
+  });
+  if (res.ok) {
+    repos = ((await res.json()) as Repo[]).filter(
+      (r) => !r.fork && !r.archived && !EXCLUDE.has(r.name) && !featured.has(r.name.toLowerCase()),
+    );
+  }
+} catch {
+  repos = [];
+}
+---
+{repos.length > 0 && (
+  <div class="more">
+    <h3>More on GitHub</h3>
+    <ul>
+      {repos.map((r) => (
+        <li>
+          <a href={r.html_url}>{r.name}</a>
+          {r.language && <span class="lang">{r.language}</span>}
+          {r.description && <p class="muted">{r.description}</p>}
+        </li>
+      ))}
+    </ul>
+  </div>
+)}
+<style>
+  .more { margin-top: 3rem; }
+  ul { list-style: none; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  li { border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem 1rem; background: var(--surface); }
+  a { font-weight: 600; }
+  .lang { font-family: var(--mono); font-size: 0.75rem; margin-left: 0.5rem; color: var(--muted); }
+  p { font-size: 0.9rem; margin: 0.3rem 0 0; }
+</style>

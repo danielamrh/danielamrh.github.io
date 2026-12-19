@@ -1,0 +1,31 @@
+---
+import type { CvEntry } from '../data/profile';
+interface Props { heading: string; entries: CvEntry[] }
+const { heading, entries } = Astro.props;
+---
+<div>
+  <h3>{heading}</h3>
+  <ol class="timeline">
+    {entries.map((e) => (
+      <li>
+        <span class="period">{e.period}</span>
+        <div>
+          <strong>{e.title}</strong>
+          <div class="muted">{e.place}</div>
+          {e.points && <ul>{e.points.map((p) => <li>{p}</li>)}</ul>}
+        </div>
+      </li>
+    ))}
+  </ol>
+</div>
+<style>
+  .timeline { list-style: none; padding: 0; margin: 0 0 2rem; border-left: 2px solid var(--line); }
+  .timeline > li { display: grid; gap: 0.2rem; padding: 0 0 1.4rem 1.3rem; position: relative; }
+  .timeline > li::before {
+    content: ''; position: absolute; left: -7px; top: 0.45rem;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--bg); border: 2px solid var(--accent);
+  }
+  .period { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); }
+  ul { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.95rem; }
+</style>

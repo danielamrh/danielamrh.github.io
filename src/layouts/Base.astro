@@ -1,0 +1,33 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import { profile } from '../data/profile';
+
+interface Props { title?: string; description?: string }
+const { title, description = profile.tagline } = Astro.props;
+const fullTitle = title ? `${title} · ${profile.name}` : `${profile.name} · ${profile.role}`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <Header />
+    <main><slot /></main>
+    <footer class="container footer">
+      <span class="muted">© {new Date().getFullYear()} {profile.name}</span>
+      <a href={profile.github}>GitHub</a>
+    </footer>
+  </body>
+</html>
+<style>
+  .footer { display: flex; justify-content: space-between; padding: 2.5rem 1.5rem; border-top: 1px solid var(--line); font-size: 0.9rem; }
+</style>

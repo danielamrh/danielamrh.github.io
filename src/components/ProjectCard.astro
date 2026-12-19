@@ -1,0 +1,35 @@
+---
+import type { CollectionEntry } from 'astro:content';
+interface Props { project: CollectionEntry<'projects'> }
+const { project } = Astro.props;
+const { title, summary, tags, period, image, repo } = project.data;
+---
+<article class="card">
+  {image && <img src={image} alt="" loading="lazy" class="thumb" />}
+  <div class="body">
+    <p class="period muted">{period}</p>
+    <h3><a href={`/projects/${project.id}/`} class="stretched">{title}</a></h3>
+    <p class="muted summary">{summary}</p>
+    <ul class="tags">{tags.slice(0, 4).map((t) => <li>{t}</li>)}</ul>
+    {repo && <a class="repo" href={repo}>Code ↗</a>}
+  </div>
+</article>
+<style>
+  .card {
+    position: relative;
+    display: flex; flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.15s, transform 0.15s;
+  }
+  .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .thumb { aspect-ratio: 16 / 9; object-fit: cover; width: 100%; border-bottom: 1px solid var(--line); }
+  .body { padding: 1.3rem 1.4rem 1.4rem; display: flex; flex-direction: column; flex: 1; }
+  .period { font-family: var(--mono); font-size: 0.78rem; margin-bottom: 0.4rem; }
+  h3 a { color: var(--text); text-decoration: none; }
+  .stretched::after { content: ''; position: absolute; inset: 0; }
+  .summary { font-size: 0.95rem; flex: 1; }
+  .repo { position: relative; z-index: 1; margin-top: 1rem; font-size: 0.9rem; align-self: flex-start; }
+</style>

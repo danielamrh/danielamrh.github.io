@@ -1,0 +1,29 @@
+---
+import { profile } from '../data/profile';
+const links = [
+  { href: '/#projects', label: 'Projects' },
+  { href: '/#cv', label: 'CV' },
+  { href: '/#contact', label: 'Contact' },
+];
+---
+<header class="header">
+  <div class="container inner">
+    <a href="/" class="brand">{profile.name}</a>
+    <nav>
+      {links.map((l) => <a href={l.href}>{l.label}</a>)}
+    </nav>
+  </div>
+</header>
+<style>
+  .header {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .inner { display: flex; justify-content: space-between; align-items: center; height: 4rem; }
+  .brand { font-weight: 700; color: var(--text); text-decoration: none; }
+  nav { display: flex; gap: 1.4rem; }
+  nav a { color: var(--muted); text-decoration: none; font-size: 0.95rem; }
+  nav a:hover { color: var(--text); }
+</style>
